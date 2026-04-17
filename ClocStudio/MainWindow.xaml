@@ -1,0 +1,385 @@
+﻿<Window x:Class="ClocStudio.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:ClocStudio"
+        xmlns:converters="clr-namespace:ClocStudio.Converters"
+        xmlns:viewmodels="clr-namespace:ClocStudio.ViewModels"
+        xmlns:behaviors="clr-namespace:ClocStudio.Behaviors"
+        xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=viewmodels:MainViewModel}"
+        Title="Cloc Studio" Height="800" Width="1200"
+        ThemeMode="Light">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+        <converters:ProportionToBrushConverter x:Key="ProportionToBrushConverter"/>
+
+        <Style x:Key="DetailsLabelTextStyle" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,12,8"/>
+        </Style>
+
+        <Style x:Key="DetailsValueTextStyle" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+
+        <Style x:Key="StatsCardBorderStyle" TargetType="Border">
+            <Setter Property="Background" Value="#F8F8F8"/>
+            <Setter Property="BorderBrush" Value="#E5E5E5"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="16"/>
+        </Style>
+
+        <Style x:Key="StatsCardTitleTextStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#666"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+
+        <Style x:Key="StatsCardValueTextStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+        </Style>
+
+        <Style x:Key="StatsCardValueLargeTextStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="36"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+
+        <Style x:Key="StatsCardPercentageTextStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <ContextMenu x:Key="FolderNodeContextMenu"
+                     DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+            <MenuItem Header="移除"
+                      Command="{Binding PlacementTarget.Tag.RemoveNodeCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}"/>
+            <MenuItem Header="在文件资源管理器中打开"
+                      Command="{Binding PlacementTarget.Tag.OpenFolderInExplorerCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}"/>
+        </ContextMenu>
+
+        <ContextMenu x:Key="FileNodeContextMenu"
+                     DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+            <MenuItem Header="在文本编辑器中打开"
+                      Command="{Binding PlacementTarget.Tag.OpenFileInTextEditorCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}"/>
+        </ContextMenu>
+
+        <Style x:Key="HeaderHyperlinkStyle" TargetType="Hyperlink">
+            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TextBlock}}"/>
+        </Style>
+
+        <DataTemplate x:Key="FileNodeHeaderTemplate">
+            <StackPanel Orientation="Horizontal"
+                        Margin="0,0,0,16">
+                <TextBlock FontFamily="{StaticResource SymbolThemeFontFamily}"
+                           Text="{Binding Icon}"
+                           FontSize="24"
+                           Margin="0,0,8,0"
+                           VerticalAlignment="Center"/>
+                <TextBlock FontSize="24"
+                           FontWeight="SemiBold">
+                    <Hyperlink Style="{StaticResource HeaderHyperlinkStyle}"
+                               Command="{Binding DataContext.OpenFileInTextEditorCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                               CommandParameter="{Binding}">
+                        <Run Text="{Binding Name, Mode=OneWay}"/>
+                    </Hyperlink>
+                </TextBlock>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="FolderNodeHeaderTemplate">
+            <StackPanel Orientation="Horizontal"
+                        Margin="0,0,0,16">
+                <TextBlock FontFamily="{StaticResource SymbolThemeFontFamily}"
+                           Text="{Binding Icon}"
+                           FontSize="24"
+                           Margin="0,0,8,0"
+                           VerticalAlignment="Center"/>
+                <TextBlock FontSize="24"
+                           FontWeight="SemiBold">
+                    <Hyperlink Style="{StaticResource HeaderHyperlinkStyle}"
+                               Command="{Binding DataContext.OpenFolderInExplorerCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                               CommandParameter="{Binding}">
+                        <Run Text="{Binding Name, Mode=OneWay}"/>
+                    </Hyperlink>
+                </TextBlock>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="NodeStatsTemplate">
+            <StackPanel Margin="0,0,0,24">
+                <Grid ColumnDefinitions="*, *, *">
+                    <Border Grid.Column="0"
+                            Style="{StaticResource StatsCardBorderStyle}"
+                            Margin="0,0,8,0">
+                        <StackPanel>
+                            <TextBlock Text="代码行数"
+                                       Style="{StaticResource StatsCardTitleTextStyle}"/>
+                            <TextBlock Text="{Binding CodeLines, StringFormat={}{0:N0}}"
+                                       Style="{StaticResource StatsCardValueTextStyle}"/>
+                            <TextBlock Text="{Binding ProportionInTotal.CodeLines, StringFormat={}{0:P2}}"
+                                       Foreground="{Binding ProportionInTotal.CodeLines, Converter={StaticResource ProportionToBrushConverter}}"
+                                       Style="{StaticResource StatsCardPercentageTextStyle}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="1"
+                            Style="{StaticResource StatsCardBorderStyle}"
+                            Margin="4,0">
+                        <StackPanel>
+                            <TextBlock Text="注释行数"
+                                       Style="{StaticResource StatsCardTitleTextStyle}"/>
+                            <TextBlock Text="{Binding CommentLines, StringFormat={}{0:N0}}"
+                                       Style="{StaticResource StatsCardValueTextStyle}"/>
+                            <TextBlock Text="{Binding ProportionInTotal.CommentLines, StringFormat={}{0:P2}}"
+                                       Foreground="{Binding ProportionInTotal.CommentLines, Converter={StaticResource ProportionToBrushConverter}}"
+                                       Style="{StaticResource StatsCardPercentageTextStyle}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2"
+                            Style="{StaticResource StatsCardBorderStyle}"
+                            Margin="8,0,0,0">
+                        <StackPanel>
+                            <TextBlock Text="空白行数"
+                                       Style="{StaticResource StatsCardTitleTextStyle}"/>
+                            <TextBlock Text="{Binding BlankLines, StringFormat={}{0:N0}}"
+                                       Style="{StaticResource StatsCardValueTextStyle}"/>
+                            <TextBlock Text="{Binding ProportionInTotal.BlankLines, StringFormat={}{0:P2}}"
+                                       Foreground="{Binding ProportionInTotal.BlankLines, Converter={StaticResource ProportionToBrushConverter}}"
+                                       Style="{StaticResource StatsCardPercentageTextStyle}"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type viewmodels:FileNodeViewModel}">
+            <StackPanel Margin="16">
+                <ContentPresenter Content="{Binding}"
+                                  ContentTemplate="{StaticResource FileNodeHeaderTemplate}"/>
+                <Border Style="{StaticResource StatsCardBorderStyle}"
+                        Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="总行数"
+                                   Style="{StaticResource StatsCardTitleTextStyle}"/>
+                        <TextBlock Text="{Binding TotalLines, StringFormat={}{0:N0}}"
+                                   Style="{StaticResource StatsCardValueLargeTextStyle}"/>
+                    </StackPanel>
+                </Border>
+                <ContentPresenter Content="{Binding}"
+                                  ContentTemplate="{StaticResource NodeStatsTemplate}"/>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type viewmodels:FolderNodeViewModel}">
+            <StackPanel Margin="16">
+                <ContentPresenter Content="{Binding}"
+                                  ContentTemplate="{StaticResource FolderNodeHeaderTemplate}"/>
+                <TextBlock Text="{Binding FileCount, StringFormat=包含 {0:N0} 个文件}"
+                           Foreground="#666"
+                           Margin="0,0,0,16"/>
+                <Border Style="{StaticResource StatsCardBorderStyle}"
+                        Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="总行数"
+                                   Style="{StaticResource StatsCardTitleTextStyle}"/>
+                        <TextBlock Text="{Binding TotalLines, StringFormat={}{0:N0}}"
+                                   Style="{StaticResource StatsCardValueLargeTextStyle}"/>
+                        <TextBlock Text="{Binding AverageFileLines, StringFormat={}{0:N1} 行/文件}"
+                                   Foreground="#666"
+                                   FontSize="13"
+                                   Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+                <ContentPresenter Content="{Binding}"
+                                  ContentTemplate="{StaticResource NodeStatsTemplate}"/>
+
+                <TextBlock Text="语言统计"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Margin="0,0,0,12"/>
+
+                <Grid ColumnDefinitions="*, 120, 120, 120, 80"
+                      Margin="0,0,0,8">
+                    <TextBlock Grid.Column="0"
+                               Text="语言"
+                               Style="{StaticResource DetailsLabelTextStyle}"/>
+                    <TextBlock Grid.Column="1"
+                               Text="文件数"
+                               Style="{StaticResource DetailsLabelTextStyle}"/>
+                    <TextBlock Grid.Column="2"
+                               Text="总行数"
+                               Style="{StaticResource DetailsLabelTextStyle}"/>
+                    <TextBlock Grid.Column="3"
+                               Text="平均行数"
+                               Style="{StaticResource DetailsLabelTextStyle}"/>
+                    <TextBlock Grid.Column="4"
+                               Text="占比"
+                               Style="{StaticResource DetailsLabelTextStyle}"/>
+                </Grid>
+
+                <ItemsControl ItemsSource="{Binding LanguageStats}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="*, 120, 120, 120, 80"
+                                  Margin="0,0,0,8">
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding Language}"
+                                           Style="{StaticResource DetailsValueTextStyle}"/>
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding FileCount, StringFormat={}{0:N0}}"
+                                           Style="{StaticResource DetailsValueTextStyle}"/>
+                                <TextBlock Grid.Column="2"
+                                           Text="{Binding TotalLines, StringFormat={}{0:N0}}"
+                                           Style="{StaticResource DetailsValueTextStyle}"/>
+                                <TextBlock Grid.Column="3"
+                                           Text="{Binding AverageFileLines, StringFormat={}{0:N1}}"
+                                           Style="{StaticResource DetailsValueTextStyle}"/>
+                                <TextBlock Grid.Column="4"
+                                           Text="{Binding ProportionInFolder.TotalLines, StringFormat={}{0:P2}}"
+                                           Foreground="{Binding ProportionInFolder.TotalLines, Converter={StaticResource ProportionToBrushConverter}}"
+                                           Style="{StaticResource DetailsValueTextStyle}"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid RowDefinitions="Auto, *">
+            <Menu Grid.Row="0">
+                <MenuItem Header="文件">
+                    <MenuItem Header="打开"
+                              Command="{Binding OpenAnalyzeCommand}"/>
+                    <MenuItem Header="另存为"
+                              IsEnabled="False"/>
+                    <Separator/>
+                    <MenuItem Header="退出"
+                              Command="{Binding ExitCommand}"/>
+                </MenuItem>
+                <MenuItem Header="编辑"
+                          IsEnabled="False">
+                    <MenuItem Header="撤销"/>
+                    <Separator/>
+                    <MenuItem Header="剪切"/>
+                    <MenuItem Header="复制"/>
+                    <MenuItem Header="粘贴"/>
+                    <Separator/>
+                    <MenuItem Header="全选"/>
+                </MenuItem>
+            </Menu>
+
+            <Grid Grid.Row="1"
+                  ColumnDefinitions="400, Auto, *">
+                <Border Grid.Column="0"
+                        BorderBrush="#ddd"
+                        BorderThickness="1">
+                    <TreeView ItemsSource="{Binding TreeNodes}">
+                        <i:Interaction.Behaviors>
+                            <behaviors:DropBehavior DropCommand="{Binding AnalyzeCommand}"/>
+                            <behaviors:SelectedItemBehavior SelectedItem="{Binding SelectedNode, Mode=TwoWay}"/>
+                        </i:Interaction.Behaviors>
+                        <TreeView.Resources>
+                            <HierarchicalDataTemplate DataType="{x:Type viewmodels:FolderNodeViewModel}" 
+                                                      ItemsSource="{Binding Children}">
+                                <StackPanel Orientation="Horizontal"
+                                            Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TreeView}}"
+                                            ContextMenu="{StaticResource FolderNodeContextMenu}">
+                                    <TextBlock FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                               Text="{Binding Icon}"
+                                               Margin="0,0,5,0"/>
+                                    <TextBlock Text="{Binding Name, Mode=OneWay}"/>
+                                    <TextBlock Text=" ("/>
+                                    <TextBlock Text="{Binding ProportionInParent.TotalLines, StringFormat={}{0:P2}}"
+                                               Foreground="{Binding ProportionInParent.TotalLines, Converter={StaticResource ProportionToBrushConverter}}"/>
+                                    <TextBlock Text=")"/>
+                                </StackPanel>
+                            </HierarchicalDataTemplate>
+
+                            <HierarchicalDataTemplate DataType="{x:Type viewmodels:FileNodeViewModel}">
+                                <StackPanel Orientation="Horizontal"
+                                            Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TreeView}}"
+                                            ContextMenu="{StaticResource FileNodeContextMenu}">
+                                    <TextBlock FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                               Text="{Binding Icon}"
+                                               Margin="0,0,5,0"/>
+                                    <TextBlock Text="{Binding Name, Mode=OneWay}"/>
+                                    <TextBlock Text=" ("/>
+                                    <TextBlock Text="{Binding ProportionInParent.TotalLines, StringFormat={}{0:P2}}"
+                                               Foreground="{Binding ProportionInParent.TotalLines, Converter={StaticResource ProportionToBrushConverter}}"/>
+                                    <TextBlock Text=")"/>
+                                </StackPanel>
+                            </HierarchicalDataTemplate>
+                        </TreeView.Resources>
+                    </TreeView>
+                </Border>
+
+                <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch"/>
+
+                <ScrollViewer Grid.Column="2"
+                              VerticalScrollBarVisibility="Auto">
+                    <ContentControl Content="{Binding SelectedNode}">
+                        <ContentControl.Style>
+                            <Style TargetType="ContentControl">
+                                <Style.Triggers>
+                                    <Trigger Property="Content" Value="{x:Null}">
+                                        <Setter Property="ContentTemplate">
+                                            <Setter.Value>
+                                                <DataTemplate>
+                                                    <TextBlock Text="请在左侧选择文件以查看详情"
+                                                               FontSize="16"
+                                                               Foreground="#666"
+                                                               HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center"
+                                                               Margin="16"/>
+                                                </DataTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ContentControl.Style>
+                    </ContentControl>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+
+        <Border Background="#80000000"
+                Visibility="{Binding AnalyzeCommand.IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <Border HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Padding="24"
+                    Background="White"
+                    BorderBrush="#E5E5E5"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    MinWidth="320">
+                <StackPanel>
+                    <TextBlock Text="正在分析..."
+                               FontSize="18"
+                               FontWeight="SemiBold"
+                               Margin="0,0,0,12"
+                               HorizontalAlignment="Center"/>
+                    <ProgressBar IsIndeterminate="True"
+                                 Height="6"
+                                 Margin="0,0,0,12"/>
+                    <TextBlock Text="{Binding LoadedFileCount, StringFormat=已加载 {0:N0} 个文件}"
+                               FontSize="14"
+                               HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
+</Window>

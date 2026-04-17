@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="../QuanLib/QuanLib.ClocAnalyzer/QuanLib.ClocAnalyzer.csproj" />
+  <Project Path="../QuanLib/QuanLib.Core/QuanLib.Core.csproj" />
+  <Project Path="../QuanLib/QuanLib.IO/QuanLib.IO.csproj" />
+  <Project Path="ClocStudio/ClocStudio.csproj" />
+</Solution>
